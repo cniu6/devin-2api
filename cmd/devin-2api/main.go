@@ -26,11 +26,13 @@ import (
 	"github.com/leookun/devin-2api/internal/dashboard"
 	"github.com/leookun/devin-2api/internal/debuglog"
 	"github.com/leookun/devin-2api/internal/httpproxy"
+	"github.com/leookun/devin-2api/internal/i18n"
 	"github.com/leookun/devin-2api/internal/stats"
 )
 
 func main() {
-	configPath := flag.String("config", "config.yaml", "YAML 配置文件路径")
+	cliLocale := i18n.FromEnv(os.Getenv)
+	configPath := flag.String("config", "config.yaml", i18n.T(cliLocale, "cli.configFlag"))
 	flag.Parse()
 
 	absoluteConfigPath, err := filepath.Abs(*configPath)
@@ -83,7 +85,7 @@ func main() {
 		log.Printf("dashboard.enabled=true but devin.token is empty; /panel disabled")
 	default:
 		password, generated := resolveDashboardPassword(serviceConfig.Dashboard.Password)
-		dashboardHandler := dashboard.New(password, serviceConfig.Devin.BaseURL, serviceConfig.Devin.Token, serviceConfig.Devin.Proxy, serviceConfig.Devin.ForceHTTP1 != nil && *serviceConfig.Devin.ForceHTTP1)
+		dashboardHandler := dashboard.New(password, serviceConfig.Devin.BaseURL, serviceConfig.Devin.Token, serviceConfig.Devin.Proxy, serviceConfig.Devin.ForceHTTP1 != nil && *serviceConfig.Devin.ForceHTTP1, serviceConfig.Dashboard.Language)
 		dashboardHandler.SetStats(statsCollector)
 		application.SetDashboard(dashboardHandler)
 		switch {

@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/leookun/devin-2api/internal/i18n"
 	devinproto "local/devinproto"
 	"local/devinproto/devinprotoconnect"
 
@@ -20,7 +21,7 @@ func main() {
 	// 从环境变量读取 Devin session token，避免把真实 token 写进代码仓库
 	token := os.Getenv("DEVIN_TOKEN")
 	if token == "" {
-		fmt.Fprintln(os.Stderr, "请设置环境变量 DEVIN_TOKEN")
+		fmt.Fprintln(os.Stderr, i18n.T(i18n.FromEnv(os.Getenv), "cli.setTokenEnv"))
 		os.Exit(1)
 	}
 	baseURL := "https://server.codeium.com"

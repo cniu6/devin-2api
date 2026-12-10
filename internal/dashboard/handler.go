@@ -1,5 +1,6 @@
 // Package dashboard 实现管理面板：模型列表、价格筛选、账户用量。
 // password 为空时无需登录直接进入；非空时走 session cookie。
+// 界面文案通过 internal/i18n 按 locale 渲染（模板中 {{tr "key"}} 标记）。
 package dashboard
 
 import (
@@ -17,10 +18,12 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"text/template"
 	"time"
 
 	"connectrpc.com/connect"
 	"github.com/leookun/devin-2api/internal/httpproxy"
+	"github.com/leookun/devin-2api/internal/i18n"
 	"github.com/leookun/devin-2api/internal/stats"
 
 	devinproto "local/devinproto"
@@ -42,6 +45,7 @@ type Handler struct {
 	password      string
 	baseURL       string
 	token         string
+	language      string // 面板语言配置：en / zh-cn / auto
 	apiClient     devinprotoconnect.ApiServerServiceClient
 	httpClient    *http.Client
 	baseTransport http.RoundTripper
@@ -138,7 +142,8 @@ type modelCatalog struct {
 
 // New 创建面板处理器。password 为空表示开放访问。proxy 为可选代理地址。
 // forceHTTP1 为 true 时强制 HTTP/1.1，与 adapter 保持一致的连接模型。
-func New(password, baseURL, token, proxy string, forceHTTP1 bool) *Handler {
+// language 是面板语言配置（en / zh-cn / auto，空按 auto）。
+func New(password, baseURL, token, proxy string, forceHTTP1 bool, language string) *Handler {
 	base, err := httpproxy.NewTransport(proxy, forceHTTP1)
 	if err != nil {
 		// 代理配置错误时回退到默认 transport，保证面板仍可尝试工作。
@@ -151,6 +156,7 @@ func New(password, baseURL, token, proxy string, forceHTTP1 bool) *Handler {
 		password:      password,
 		baseURL:       strings.TrimRight(baseURL, "/"),
 		token:         token,
+		language:      strings.TrimSpace(strings.ToLower(language)),
 		apiClient:     devinprotoconnect.NewApiServerServiceClient(httpClient, baseURL),
 		httpClient:    httpClient,
 		baseTransport: base,
@@ -191,10 +197,75 @@ func (h *Handler) apiStats(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) servePanel(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if h.password != "" && !h.isAuthenticated(r) {
-		_, _ = w.Write([]byte(loginPage))
+		_, _ = w.Write(h.renderPage(loginTemplates, loginPage, r))
 		return
 	}
-	_, _ = w.Write([]byte(dashboardPage))
+	_, _ = w.Write(h.renderPage(dashboardTemplates, dashboardPage, r))
+}
+
+// 预编译模板：每个 locale × 页面一份，tr 函数在解析时绑定 locale。
+// tr 标记形式为 {{tr "key"}}（单参数）。模板解析只在包初始化时执行一次。
+var (
+	loginTemplates     = compileTemplates("login", loginPage)
+	dashboardTemplates = compileTemplates("dashboard", dashboardPage)
+)
+
+// compileTemplates 为每个受支持 locale 预编译一份绑定 tr 函数的模板。
+func compileTemplates(name, text string) map[string]*template.Template {
+	out := make(map[string]*template.Template, len(i18n.Locales))
+	for _, locale := range i18n.Locales {
+		tmpl := template.Must(template.New(name + ":" + locale).Funcs(template.FuncMap{
+			"tr": func(key string) string { return i18n.T(locale, key) },
+		}).Parse(text))
+		out[locale] = tmpl
+	}
+	return out
+}
+
+// renderPage 按请求解析语言并渲染模板。
+// language 配置为 auto（或空）时按 Accept-Language 协商，否则使用配置值。
+// 模板数据：Lang 用于 <html lang>，I18N 是当前语言完整文案 JSON（供 JS 运行时取词）。
+func (h *Handler) renderPage(templates map[string]*template.Template, raw string, r *http.Request) []byte {
+	locale := h.language
+	if locale == "" || locale == "auto" {
+		locale = i18n.Resolve(r)
+	}
+	tmpl, ok := templates[locale]
+	if !ok {
+		tmpl = templates[i18n.DefaultLocale]
+		locale = i18n.DefaultLocale
+	}
+	catalogJSON, err := json.Marshal(i18n.Catalog(locale))
+	if err != nil {
+		catalogJSON = []byte("{}")
+	}
+	data := struct {
+		Lang string
+		I18N string
+	}{Lang: locale, I18N: string(catalogJSON)}
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, data); err != nil {
+		// 模板执行失败属于开发错误；回退渲染原始模板文本，面板不至于白屏。
+		return []byte(raw)
+	}
+	return buf.Bytes()
+}
+
+// localeOf 按请求解析面板语言：配置固定语言优先，auto/空 时按 Accept-Language 协商。
+func (h *Handler) localeOf(r *http.Request) string {
+	if h.language != "" && h.language != "auto" {
+		return h.language
+	}
+	return i18n.Resolve(r)
+}
+
+// jsonString 把字符串编码为 JSON 字符串字面量（含引号），用于手写 JSON 响应体。
+func jsonString(s string) string {
+	b, err := json.Marshal(s)
+	if err != nil {
+		return `""`
+	}
+	return string(b)
 }
 
 func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
@@ -208,7 +279,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Retry-After", strconv.Itoa(int(remaining.Seconds())+1))
 		w.WriteHeader(http.StatusTooManyRequests)
-		_, _ = fmt.Fprintf(w, `{"error":"失败次数过多，请 %d 分钟后再试"}`, int(remaining.Minutes())+1)
+		_, _ = fmt.Fprintf(w, `{"error":%s}`, jsonString(i18n.T(h.localeOf(r), "handler.tooManyAttempts", int(remaining.Minutes())+1)))
 		return
 	}
 	// 先哈希再比较：ConstantTimeCompare 对长度不等会立即返回，泄露密码长度。
@@ -217,7 +288,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		h.recordLoginResult(source, false, now)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = w.Write([]byte(`{"error":"密码错误"}`))
+		_, _ = w.Write([]byte(`{"error":` + jsonString(i18n.T(h.localeOf(r), "login.wrongPassword")) + `}`))
 		return
 	}
 	h.recordLoginResult(source, true, now)
@@ -266,7 +337,7 @@ func (h *Handler) requireAuth(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	w.WriteHeader(http.StatusUnauthorized)
-	_, _ = w.Write([]byte(`{"error":"未授权"}`))
+	_, _ = w.Write([]byte(`{"error":` + jsonString(i18n.T(h.localeOf(r), "handler.unauthorized")) + `}`))
 	return false
 }
 
@@ -509,8 +580,9 @@ func (h *Handler) apiModels(w http.ResponseWriter, r *http.Request) {
 
 	catalog, err := h.cachedCatalog(ctx)
 	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadGateway)
-		fmt.Fprintf(w, `{"error":"%s"}`, err.Error())
+		_, _ = fmt.Fprintf(w, `{"error":%s}`, jsonString(err.Error()))
 		return
 	}
 

@@ -287,6 +287,7 @@ curl http://localhost:8080/v1/models
 | `debug.enabled` | 在配置文件同目录 `logs/` 下写请求级调试日志 | 否 |
 | `dashboard.enabled` | 是否启用 `/panel` 管理面板 | 否；默认 `false`（关闭） |
 | `dashboard.password` | 面板密码：留空=随机密码（打印启动日志）、`none`=免密、其他=固定密码 | 否 |
+| `dashboard.language` | 面板界面语言：`en`、`zh-cn` 或 `auto`（默认，按浏览器 `Accept-Language` 协商，无匹配回退英文） | 否；默认 `auto` |
 | `auth.api_key` | `/v1/*` 接口访问密钥；留空不鉴权 | 否 |
 
 完整示例：
@@ -324,6 +325,7 @@ auth:
   - **留空（默认）**：每次启动生成随机密码并打印到启动日志，重启后变化；
   - **`"none"`**：免密开放，仅限可信本机/内网环境；
   - **其他字符串**：固定密码；
+- `dashboard.language` 选择界面语言：`"en"`、`"zh-cn"` 或 `"auto"`（默认——按浏览器 `Accept-Language` 协商，无匹配回退英文）；面板文案、登录错误与 CLI 提示均走 `internal/i18n`（内嵌 `en.json` / `zh-cn.json` 文案表）；
 - 登录会话 cookie 24 小时有效；
 - 面板分两个页签：**统计**（请求数/成功率/耗时/token 进出缓存用量、24h 柱状+折线图、最近 20 条请求含客户端 IP 与可展开详情、在线时长、模型 TOP）与**模型**（分类/渠道/促销图标悬浮详情/价格筛选与同系列合并）；促销模型名称旁的 🎁 图标悬浮显示起止、剩余与原价/现价；
 - 最近请求点击行可展开 请求头（Authorization/X-Api-Key 等敏感头不记录）/请求体/响应，详情只存内存不落盘（≤48KB 截断）；

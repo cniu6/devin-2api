@@ -12,7 +12,7 @@
 - **Function calling**: supported across Responses, Chat, and Anthropic protocols.
 - **Reasoning / thinking content**: upstream thinking is mapped to the corresponding fields of each protocol.
 - **Image input**: supports base64 data URL images; Responses also accepts `input_image` as a string or `image_url` object, as well as `image_url` parts.
-- **Dashboard**: `/panel` (off by default, enable via `dashboard.enabled`) shows model categories, providers, account usage, promo countdowns, and price filters; password supports random / fixed / open modes.
+- **Dashboard**: `/panel` (off by default, enable via `dashboard.enabled`) shows model categories, providers, account usage, promo countdowns, and price filters; password supports random / fixed / open modes; UI language is English or Simplified Chinese (`dashboard.language`, default negotiates via browser `Accept-Language`).
 - **Concurrency and connection model**: `server.max_concurrency` limits concurrent `/v1/*` requests; `devin.force_http1` defaults to `true` to avoid HTTP/2 multi-stream serialization by the upstream.
 - **Proxy & routing**: direct by default; `devin.proxy` is the fallback egress; `devin.proxy_pools` defines arbitrarily named pools (multiple addresses per pool, per-request round-robin to spread concurrency); `devin.routes` maps models to pools via uid/label/family/group wildcards; `http://`, `https://`, `socks5://`, `socks5h://` with optional auth; all changes take effect on restart.
 - **Request-level debug logs**: enable with `debug.enabled`; logs each request lifecycle under `logs/`.
@@ -287,6 +287,7 @@ All settings live in `config.yaml`, loaded once at startup; unknown fields are r
 | `debug.enabled` | Write per-request debug logs under `logs/` | No |
 | `dashboard.enabled` | Enable the `/panel` dashboard | No; defaults to `false` (off) |
 | `dashboard.password` | Panel password: empty = random (printed in startup log), `none` = open access, other = fixed | No |
+| `dashboard.language` | Panel UI language: `en`, `zh-cn`, or `auto` (browser `Accept-Language` negotiation, falls back to `en`) | No; defaults to `auto` |
 | `auth.api_key` | API key for `/v1/*`; empty disables auth | No |
 
 Full example:
@@ -324,6 +325,7 @@ The dashboard is off by default (`/panel` returns 404 unless `dashboard.enabled:
   - **empty (default)**: a random password is generated on every start and printed in the startup log (rotates on restart);
   - **`"none"`**: open access — only for trusted localhost/intranet use;
   - **any other string**: fixed password;
+- `dashboard.language` selects the UI language: `"en"`, `"zh-cn"`, or `"auto"` (default — negotiates via the browser's `Accept-Language` header, falling back to English). All panel text, login errors and CLI messages go through `internal/i18n` (embedded `en.json` / `zh-cn.json` catalogs);
 - On login a session cookie is set, valid for 24 hours;
 - The panel has two tabs: **Stats** (requests/success rate/latency, input-output-cached token usage, 24h bar+line chart, last 20 requests with client IP and click-to-expand detail, uptime, per-model top) and **Models** (categories/providers, promo gift-icon popover with start/end/remaining/original-vs-current price, price filters, merge-by-family view);
 - Clicking a recent request expands request headers (sensitive headers like Authorization are never stored), request body and response — details are in-memory only, never persisted (capped at 48KB);

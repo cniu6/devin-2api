@@ -16,6 +16,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/leookun/devin-2api/internal/config"
+	"github.com/leookun/devin-2api/internal/i18n"
 	devinproto "local/devinproto"
 	"local/devinproto/devinprotoconnect"
 
@@ -28,7 +29,8 @@ const (
 )
 
 func main() {
-	configPath := flag.String("config", "config.yaml", "YAML 配置文件路径")
+	cliLocale := i18n.FromEnv(os.Getenv)
+	configPath := flag.String("config", "config.yaml", i18n.T(cliLocale, "cli.configFlag"))
 	flag.Parse()
 
 	absoluteConfigPath, err := filepath.Abs(*configPath)

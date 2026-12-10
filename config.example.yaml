@@ -56,6 +56,8 @@ dashboard:
   # 是否启用 /panel 管理面板；默认 false（关闭），需显式开启。
   # 面板依赖 devin.token 拉取上游模型/用量数据，token 为空时不启用。
   enabled: true
+  # 面板界面语言："en"、"zh-cn" 或 "auto"（默认，按浏览器 Accept-Language 协商，无匹配回退 en）。
+  # language: "auto"
   # 面板访问密码：
   #   留空          → 每次启动自动生成随机密码，打印在启动日志中；
   #   "none"        → 免密开放（仅限可信本机/内网环境）；

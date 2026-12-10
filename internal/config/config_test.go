@@ -140,3 +140,49 @@ func TestLoadRejectsInvalidProxyRouting(t *testing.T) {
 		}
 	}
 }
+
+// TestDashboardLanguageValidation 验证 dashboard.language 的加载与归一化。
+func TestDashboardLanguageValidation(t *testing.T) {
+	base := "server:\n  listen: ':8080'\ndevin:\n  base_url: 'https://example.com'\n  token: 't'\n  model: 'm'\n"
+
+	valid := []struct{ input, want string }{
+		{"", "auto"},       // 缺省 → auto
+		{"auto", "auto"},   // 显式 auto
+		{"en", "en"},       // 英文
+		{"zh-cn", "zh-cn"}, // 中文标准形
+		{"zh-CN", "zh-cn"}, // 大小写归一化
+		{"zh_CN", "zh-cn"}, // 下划线归一化
+		{"zh", "zh-cn"},    // 主语言归一化
+		{"EN", "en"},       // 大写英文
+		{" en ", "en"},     // 空白裁剪
+	}
+	for _, tc := range valid {
+		yamlStr := base
+		if tc.input != "" {
+			yamlStr += "dashboard:\n  language: '" + tc.input + "'\n"
+		}
+		path := filepath.Join(t.TempDir(), "config.yaml")
+		if err := os.WriteFile(path, []byte(yamlStr), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := Load(path)
+		if err != nil {
+			t.Fatalf("language %q: Load() error = %v", tc.input, err)
+		}
+		if cfg.Dashboard.Language != tc.want {
+			t.Errorf("language %q = %q, want %q", tc.input, cfg.Dashboard.Language, tc.want)
+		}
+	}
+
+	invalid := []string{"fr", "de-AT", "enm", "zha", "javascript"}
+	for _, lang := range invalid {
+		yamlStr := base + "dashboard:\n  language: '" + lang + "'\n"
+		path := filepath.Join(t.TempDir(), "config.yaml")
+		if err := os.WriteFile(path, []byte(yamlStr), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(path); err == nil {
+			t.Errorf("language %q: Load() error = nil, want validation error", lang)
+		}
+	}
+}
