@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/leookun/devin-2api/internal/i18n"
 	"gopkg.in/yaml.v3"
 )
 
@@ -78,6 +79,9 @@ type DashboardConfig struct {
 	//   "none"        → 免密开放（仅限可信本机/内网环境）；
 	//   其他任意字符串 → 固定密码。
 	Password string `yaml:"password"`
+	// Language 是面板界面语言："en"、"zh-cn" 或 "auto"（默认）。
+	// "auto" 时按浏览器 Accept-Language 协商，无匹配回退 en。
+	Language string `yaml:"language"`
 }
 
 // StringList 同时接受 YAML 标量与字符串列表，统一解析为 []string。
@@ -148,6 +152,20 @@ func (config *Config) Validate() error {
 		force := true
 		config.Devin.ForceHTTP1 = &force
 	}
+	// dashboard.language 默认 auto；接受 i18n 已注册的语言（含 zh_CN/zh 等常见写法，
+	// 经 Normalize 归一化）或 auto。
+	lang := strings.TrimSpace(config.Dashboard.Language)
+	if lang == "" {
+		lang = "auto"
+	}
+	if lang != "auto" {
+		normalized := i18n.Normalize(lang)
+		if normalized == "" {
+			return fmt.Errorf("dashboard.language %q is not supported (use auto, en or zh-cn)", config.Dashboard.Language)
+		}
+		lang = normalized
+	}
+	config.Dashboard.Language = lang
 	return config.validateProxyRouting()
 }
 

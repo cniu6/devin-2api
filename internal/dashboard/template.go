@@ -1,11 +1,15 @@
 package dashboard
 
+// 页面模板：静态 HTML 中的文案用 tr 标记（internal/i18n 渲染），
+// JS 运行时文案经 window.I18N + T() helper；Lang/I18N 变量由渲染器注入。
+
 const loginPage = `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Devin·2API 控制台</title>
+<script>window.I18N={{.I18N}};</script>
+<title>{{tr "login.title"}}</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#090b10;--panel:#10141c;--panel2:#171c27;--line:#232a3a;--text:#dde2ee;--mut:#8a93a8;--acc:#7c8aff;--acc2:#22d3ee}
@@ -24,19 +28,21 @@ body{font-family:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei",sans-serif
 <body>
 <div class="login">
 <div class="mark"></div>
-<h1>Devin·2API 控制台</h1>
-<div class="sub">请输入面板密码</div>
+<h1>{{tr "login.title"}}</h1>
+<div class="sub">{{tr "login.sub"}}</div>
 <form id="f">
-<input type="password" id="p" placeholder="密码" autofocus>
-<button type="submit">登录</button>
+<input type="password" id="p" placeholder="{{tr "login.passwordPlaceholder"}}" autofocus>
+<button type="submit">{{tr "login.submit"}}</button>
 </form>
-<div class="err" id="err">密码错误</div>
+<div class="err" id="err">{{tr "login.wrongPassword"}}</div>
 </div>
 <script>
+function T(key,params){var s=(window.I18N&&window.I18N[key])||key;if(params)for(var k in params)s=s.split('{'+k+'}').join(params[k]);return s}
+
 document.getElementById('f').addEventListener('submit',async e=>{
 e.preventDefault();
 const res=await fetch('/panel/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'password='+encodeURIComponent(document.getElementById('p').value)});
-if(res.ok){location.reload()}else{const el=document.getElementById('err');let msg='密码错误';try{const j=await res.json();if(j&&j.error)msg=j.error}catch(_){}el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',res.status===429?5000:2000)}
+if(res.ok){location.reload()}else{const el=document.getElementById('err');let msg='{{tr "login.wrongPassword"}}';try{const j=await res.json();if(j&&j.error)msg=j.error}catch(_){}el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',res.status===429?5000:2000)}
 });
 </script>
 </body>
@@ -44,11 +50,12 @@ if(res.ok){location.reload()}else{const el=document.getElementById('err');let ms
 
 // dashboardPage 是单文件前端：紧凑暗黑风格，含筛选、分类、促销与价格合并展示。
 const dashboardPage = `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Devin·2API 控制台</title>
+<script>window.I18N={{.I18N}};</script>
+<title>{{tr "panel.title"}}</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -180,117 +187,119 @@ tr.fam:hover td{background:#171e30}
 <div class="wrap">
 <div class="topbar">
 <div class="mark"></div>
-<h1>Devin<b>·2API</b> 控制台</h1>
+<h1>Devin<b>·2API</b> {{tr "panel.heading"}}</h1>
 <span class="sub" id="upstream"></span>
 <div class="grow"></div>
-<button class="btn" onclick="refreshAll()">刷新</button>
+<button class="btn" onclick="refreshAll()">{{tr "panel.refresh"}}</button>
 </div>
 
 <div class="tabs">
-<span class="tab on" id="tabStats" onclick="showPage('stats')">统计</span>
-<span class="tab" id="tabModels" onclick="showPage('models')">模型</span>
+<span class="tab on" id="tabStats" onclick="showPage('stats')">{{tr "panel.tabStats"}}</span>
+<span class="tab" id="tabModels" onclick="showPage('models')">{{tr "panel.tabModels"}}</span>
 </div>
 
 <div class="section" id="statusSection">
-<div class="sec-t">账户 · 用量 · 容量</div>
-<div class="loading">加载中...</div>
+<div class="sec-t">{{tr "panel.accountUsageCapacity"}}</div>
+<div class="loading">{{tr "panel.loading"}}</div>
 </div>
 
 <div id="pageStats">
 <div class="section">
-<div class="sec-t">请求 · Token · 统计</div>
-<div class="stat-cards" id="statCards"><div class="loading">加载中...</div></div>
-<div class="chart-box"><canvas id="statChart"></canvas><div class="chart-legend"><span><i style="background:#5b8cff"></i>输入 tokens</span><span><i style="background:#22d3ee"></i>输出 tokens</span><span><i style="background:#fbbf24"></i>请求数</span></div></div>
-<div class="sec-t" style="margin-top:10px">最近请求 · 20</div>
+<div class="sec-t">{{tr "panel.requestsTokensStats"}}</div>
+<div class="stat-cards" id="statCards"><div class="loading">{{tr "panel.loading"}}</div></div>
+<div class="chart-box"><canvas id="statChart"></canvas><div class="chart-legend"><span><i style="background:#5b8cff"></i>{{tr "panel.chartLegendInputTokens"}}</span><span><i style="background:#22d3ee"></i>{{tr "panel.chartLegendOutputTokens"}}</span><span><i style="background:#fbbf24"></i>{{tr "panel.chartLegendRequests"}}</span></div></div>
+<div class="sec-t" style="margin-top:10px">{{tr "panel.recentRequests20"}}</div>
 <div class="model-scroll" style="max-height:38vh">
 <table id="recentTable">
-<thead><tr><th>时间</th><th>IP</th><th>接口</th><th>模型</th><th>结果</th><th>耗时</th><th>输入</th><th>输出</th><th>缓存 读/写</th><th>合计</th></tr></thead>
-<tbody><tr><td colspan="10" class="loading">暂无数据</td></tr></tbody>
+<thead><tr><th>{{tr "panel.thTime"}}</th><th>{{tr "panel.thIP"}}</th><th>{{tr "panel.thEndpoint"}}</th><th>{{tr "panel.thModel"}}</th><th>{{tr "panel.thResult"}}</th><th>{{tr "panel.thDuration"}}</th><th>{{tr "panel.thInput"}}</th><th>{{tr "panel.thOutput"}}</th><th>{{tr "panel.thCacheRW"}}</th><th>{{tr "panel.thTotal"}}</th></tr></thead>
+<tbody><tr><td colspan="10" class="loading">{{tr "panel.noData"}}</td></tr></tbody>
 </table>
 </div>
-<div class="note" style="margin-top:6px">点击行展开 请求头 / 请求体 / 响应；详情仅存内存，不落盘。</div>
-<div class="note">统计为进程内存聚合，每 5 分钟落盘到 <code>stats.json</code>（配置文件同目录），退出时再保存一次；在线时长为本次启动起算。</div>
+<div class="note" style="margin-top:6px">{{tr "panel.recentNote"}}</div>
+<div class="note">{{tr "panel.statsNote"}}</div>
 </div>
 </div>
 
 <div id="pageModels" style="display:none">
 <div class="section">
-<div class="sec-t">模型 · 分类 · 价格</div>
+<div class="sec-t">{{tr "panel.modelsCategoriesPrices"}}</div>
 <div class="filters">
-<input type="search" id="search" placeholder="搜索 UID / 标签 / 描述 / 系列 / 分类..." oninput="applyFilters()">
-<select id="fGroup" onchange="applyFilters()"><option value="">全部分类</option></select>
-<select id="fProvider" onchange="applyFilters()"><option value="">全部渠道</option></select>
-<select id="fApi" onchange="applyFilters()"><option value="">全部 API Provider</option></select>
+<input type="search" id="search" placeholder="{{tr "panel.searchPlaceholder"}}" oninput="applyFilters()">
+<select id="fGroup" onchange="applyFilters()"><option value="">{{tr "panel.allCategories"}}</option></select>
+<select id="fProvider" onchange="applyFilters()"><option value="">{{tr "panel.allProviders"}}</option></select>
+<select id="fApi" onchange="applyFilters()"><option value="">{{tr "panel.allApiProviders"}}</option></select>
 <select id="fTier" onchange="applyFilters()">
-<option value="">全部定价等级</option>
+<option value="">{{tr "panel.allTiers"}}</option>
 <option value="free">FREE</option>
 <option value="low">LOW</option>
 <option value="medium">MEDIUM</option>
 <option value="high">HIGH</option>
 </select>
-<select id="fPricing" onchange="applyFilters()"><option value="">全部计费类型</option></select>
+<select id="fPricing" onchange="applyFilters()"><option value="">{{tr "panel.allPricingTypes"}}</option></select>
 <select id="fSort" onchange="applyFilters()">
-<option value="default">默认排序</option>
-<option value="mult_asc">倍率 升序</option>
-<option value="mult_desc">倍率 降序</option>
-<option value="in_asc">Input $/1M 升序</option>
-<option value="in_desc">Input $/1M 降序</option>
-<option value="out_asc">Output $/1M 升序</option>
-<option value="out_desc">Output $/1M 降序</option>
-<option value="final_asc">最终价格 升序</option>
-<option value="final_desc">最终价格 降序</option>
-<option value="name">名称 A-Z</option>
+<option value="default">{{tr "panel.sortDefault"}}</option>
+<option value="mult_asc">{{tr "panel.sortMultAsc"}}</option>
+<option value="mult_desc">{{tr "panel.sortMultDesc"}}</option>
+<option value="in_asc">{{tr "panel.sortInAsc"}}</option>
+<option value="in_desc">{{tr "panel.sortInDesc"}}</option>
+<option value="out_asc">{{tr "panel.sortOutAsc"}}</option>
+<option value="out_desc">{{tr "panel.sortOutDesc"}}</option>
+<option value="final_asc">{{tr "panel.sortFinalAsc"}}</option>
+<option value="final_desc">{{tr "panel.sortFinalDesc"}}</option>
+<option value="name">{{tr "panel.sortName"}}</option>
 </select>
-<label class="chk"><input type="checkbox" id="fMerge" onchange="applyFilters()">合并同系列</label>
+<label class="chk"><input type="checkbox" id="fMerge" onchange="applyFilters()">{{tr "panel.mergeSameFamily"}}</label>
 </div>
 <div class="chip-row" id="chips">
 <span class="chip" data-tag="free" onclick="toggleChip(this)">FREE</span>
 <span class="chip" data-tag="promo" onclick="toggleChip(this)">PROMO</span>
-<span class="chip" data-tag="img" onclick="toggleChip(this)">支持图片</span>
+<span class="chip" data-tag="img" onclick="toggleChip(this)">{{tr "panel.chipImages"}}</span>
 <span class="chip" data-tag="beta" onclick="toggleChip(this)">BETA</span>
 <span class="chip" data-tag="new" onclick="toggleChip(this)">NEW</span>
 <span class="chip" data-tag="fast" onclick="toggleChip(this)">FAST</span>
 <span class="chip" data-tag="premium" onclick="toggleChip(this)">Premium</span>
-<span class="chip" data-tag="rec" onclick="toggleChip(this)">推荐</span>
-<span class="chip" data-tag="empty_mult" onclick="toggleChip(this)">0/无倍率(免费)</span>
-<span class="chip" data-tag="disabled" onclick="toggleChip(this)">已禁用</span>
+<span class="chip" data-tag="rec" onclick="toggleChip(this)">{{tr "panel.chipRecommended"}}</span>
+<span class="chip" data-tag="empty_mult" onclick="toggleChip(this)">{{tr "panel.chipNoMult"}}</span>
+<span class="chip" data-tag="disabled" onclick="toggleChip(this)">{{tr "panel.chipDisabled"}}</span>
 </div>
-<div class="stats" id="stats">加载中...</div>
+<div class="stats" id="stats">{{tr "panel.loading"}}</div>
 <div class="model-scroll">
 <table id="modelTable">
 <thead>
 <tr>
 <th>#</th>
-<th>模型</th>
-<th>分类</th>
-<th>渠道</th>
-<th>等级</th>
-<th>倍率</th>
+<th>{{tr "panel.thModel"}}</th>
+<th>{{tr "panel.thCategory"}}</th>
+<th>{{tr "panel.thProvider"}}</th>
+<th>{{tr "panel.thTier"}}</th>
+<th>{{tr "panel.thMultiplier"}}</th>
 <th>Input $/1M</th>
 <th>Cached $/1M</th>
 <th>Output $/1M</th>
-<th>最终价格</th>
-<th>计费</th>
-<th>上下文</th>
-<th>标签</th>
+<th>{{tr "panel.thFinalPrice"}}</th>
+<th>{{tr "panel.thBilling"}}</th>
+<th>{{tr "panel.thContext"}}</th>
+<th>{{tr "panel.thTags"}}</th>
 </tr>
 </thead>
-<tbody><tr><td colspan="13" class="loading">加载中...</td></tr></tbody>
+<tbody><tr><td colspan="13" class="loading">{{tr "panel.loading"}}</td></tr></tbody>
 </table>
 </div>
 <div class="note">
-<strong>价格说明：</strong>
-<code>倍率</code> 是每请求消耗 credit 数；FREE 是上游定价等级名（≠0 消耗，如 SWE-2 free 仍按 x4~x12 计），倍率 0 才在最终价格显示"免费"，未下发按基准 ≈1 计。
-<code>Input / Cached / Output</code> 为上游 <code>model_dimensions</code> 下发的 $/1M tokens 参考价。
-<code>最终价格</code> = 有效单价（$输入 / $输出 /1M，与 IDE picker 同源）；<span class="price-disc">紫色</span>为促销折后价；无美元维度显示每请求倍率 xN。
-<code>分类</code> 来自上游 picker 分组（client_model_sorts）与模型系列；促销模型名称旁的 🎁 悬浮显示优惠详情。
-计费类型：STATIC_CREDIT=固定 credit、API=按 API、BYOK=自带 Key、ACU_*=ACU 计费。
+<strong>{{tr "panel.priceNoteTitle"}}</strong>
+{{tr "panel.priceNoteMult"}}
+{{tr "panel.priceNoteDims"}}
+{{tr "panel.priceNoteFinal"}}
+{{tr "panel.priceNoteCategory"}}
+{{tr "panel.priceNoteBilling"}}
 </div>
 </div>
 </div>
 </div>
 
 <script>
+function T(key,params){var s=(window.I18N&&window.I18N[key])||key;if(params)for(var k in params)s=s.split('{'+k+'}').join(params[k]);return s}
+
 let allModels=[];
 let activeTags=new Set();
 
@@ -315,7 +324,7 @@ const color=p>50?'#4ade80':p>20?'#fbbf24':'#f87171';
 let countdown='';
 if(resetUnix&&Number(resetUnix)>0){
 const diff=Number(resetUnix)*1000-Date.now();
-countdown=diff>0?fmtRemain(diff):'已重置';
+countdown=diff>0?fmtRemain(diff):'{{tr "time.reset"}}';
 }
 // 环内数值：有总量时显示 剩余/总量，配额制（百分比）回退显示 剩余%/100
 let inside;
@@ -330,7 +339,7 @@ return '<div class="ring-wrap"><div class="ring-box"><svg class="ring-svg" viewB
 
 function fmtQuota(v){
 if(v==null||v===''||v===undefined) return '-';
-if(Number(v)===-1) return '不限 / 配额制';
+if(Number(v)===-1) return '{{tr "time.unlimitedQuota"}}';
 return String(v);
 }
 function fmtUnix(v){
@@ -343,7 +352,7 @@ function bar(label,percent){
 const p=Number(percent);
 if(!Number.isFinite(p)) return '';
 if(p<=0){
-return '<div style="margin-top:10px"><div class="label" style="font-size:11px;color:var(--mut);margin-bottom:3px">'+esc(label)+': 已用尽</div><div class="progress-bar"><div class="progress-fill" style="width:100%;background:#f87171"></div></div></div>';
+return '<div style="margin-top:10px"><div class="label" style="font-size:11px;color:var(--mut);margin-bottom:3px">'+esc(label)+': {{tr "time.exhausted"}}</div><div class="progress-bar"><div class="progress-fill" style="width:100%;background:#f87171"></div></div></div>';
 }
 const color=p>50?'#4ade80':p>20?'#fbbf24':'#f87171';
 return '<div style="margin-top:10px"><div class="label" style="font-size:11px;color:var(--mut);margin-bottom:3px">'+esc(label)+': '+p+'%</div><div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(100,p)+'%;background:'+color+'"></div></div></div>';
@@ -352,15 +361,15 @@ return '<div style="margin-top:10px"><div class="label" style="font-size:11px;co
 async function loadStatus(){
 const res=await fetch('/panel/api/status');
 const data=await res.json();
-if(data.upstream){document.getElementById('upstream').textContent='上游 '+String(data.upstream).replace(/^https?:\/\//,'')}
+if(data.upstream){document.getElementById('upstream').textContent='{{tr "status.upstreamPrefix"}}'+String(data.upstream).replace(/^https?:\/\//,'')}
 const el=document.getElementById('statusSection');
-let html='<div class="sec-t">账户 · 用量 · 容量</div>';
+let html='<div class="sec-t">{{tr "panel.accountUsageCapacity"}}</div>';
 if(data.user){
 const u=data.user;
 html+='<div class="kv-row">';
-html+=kv('用户名',u.name||'-');
-html+=kv('邮箱',u.email||'-');
-html+=kv('Pro',u.pro?'是':'否');
+html+=kv('{{tr "status.username"}}',u.name||'-');
+html+=kv('{{tr "status.email"}}',u.email||'-');
+html+=kv('Pro',u.pro?'{{tr "status.yes"}}':'{{tr "status.no"}}');
 html+=kv('Tier',u.teams_tier||'-');
 html+=kv('User ID',u.user_id||'-');
 html+='</div>';
@@ -368,49 +377,49 @@ html+='</div>';
 if(data.plan_status||data.plan_info){
 const ps=data.plan_status||{};
 const pi=data.plan_info||{};
-html+='<div class="sec-t" style="margin-top:14px">套餐与配额</div>';
+html+='<div class="sec-t" style="margin-top:14px">{{tr "status.planAndQuota"}}</div>';
 // 环形图：日/周配额剩余（始终显示，即使 0%）
 html+='<div class="ring-row">';
 const total=ps.monthly_prompt_credits??pi.monthly_prompt_credits;
-html+=ring('日配额剩余',ps.daily_quota_remaining!=null?ps.daily_quota_remaining:0,ps.daily_quota_reset,total);
-html+=ring('周配额剩余',ps.weekly_quota_remaining!=null?ps.weekly_quota_remaining:0,ps.weekly_quota_reset,total);
+html+=ring('{{tr "status.dailyQuotaLeft"}}',ps.daily_quota_remaining!=null?ps.daily_quota_remaining:0,ps.daily_quota_reset,total);
+html+=ring('{{tr "status.weeklyQuotaLeft"}}',ps.weekly_quota_remaining!=null?ps.weekly_quota_remaining:0,ps.weekly_quota_reset,total);
 html+='</div>';
 // 紧凑键值对
 html+='<div class="kv-row">';
-html+=kv('套餐',ps.plan_name||pi.plan_name||'-');
-html+=kv('计费',ps.billing_strategy||pi.billing_strategy||'-');
-html+=kv('月 Prompt',fmtQuota(ps.monthly_prompt_credits??pi.monthly_prompt_credits));
-html+=kv('可用 Prompt',fmtQuota(ps.available_prompt_credits));
-html+=kv('可用 Flow',fmtQuota(ps.available_flow_credits));
-html+=kv('可用 Flex',fmtQuota(ps.available_flex_credits));
-html+=kv('周期',(ps.plan_start||'-')+' ~ '+(ps.plan_end||'-'));
-html+=kv('超额',ps.overage_balance_micros??'-');
+html+=kv('{{tr "status.plan"}}',ps.plan_name||pi.plan_name||'-');
+html+=kv('{{tr "status.billing"}}',ps.billing_strategy||pi.billing_strategy||'-');
+html+=kv('{{tr "status.monthlyPrompt"}}',fmtQuota(ps.monthly_prompt_credits??pi.monthly_prompt_credits));
+html+=kv('{{tr "status.availablePrompt"}}',fmtQuota(ps.available_prompt_credits));
+html+=kv('{{tr "status.availableFlow"}}',fmtQuota(ps.available_flow_credits));
+html+=kv('{{tr "status.availableFlex"}}',fmtQuota(ps.available_flex_credits));
+html+=kv('{{tr "status.period"}}',(ps.plan_start||'-')+' ~ '+(ps.plan_end||'-'));
+html+=kv('{{tr "status.overage"}}',ps.overage_balance_micros??'-');
 html+=kv('ACU',(ps.acu_consumed??'-')+' / '+(ps.acu_limit??'-'));
 html+='</div>';
-html+='<div class="note" style="margin-top:8px">Pro 多为 <strong>配额制 (QUOTA)</strong>：优先看日/周剩余百分比。月 Prompt 为 -1 表示不按固定 monthly credit 计。</div>';
+html+='<div class="note" style="margin-top:8px">{{tr "status.proQuotaNote"}}</div>';
 }
 if(data.capacity){
 html+='<div class="kv-row" style="margin-top:8px">';
-html+=kv('有容量',data.capacity.has_capacity?'是':'否');
-html+=kv('活跃会话',data.capacity.active_sessions??'-');
-html+=kv('容量消息',data.capacity.message||'-');
+html+=kv('{{tr "status.hasCapacity"}}',data.capacity.has_capacity?'{{tr "status.yes"}}':'{{tr "status.no"}}');
+html+=kv('{{tr "status.activeSessions"}}',data.capacity.active_sessions??'-');
+html+=kv('{{tr "status.capacityMessage"}}',data.capacity.message||'-');
 html+='</div>';
 }
 if(data.ide_status){
 html+='<div class="kv-row" style="margin-top:4px">';
-html+=kv('IDE 状态',data.ide_status.level||'-');
-html+=kv('IDE 消息',data.ide_status.message||'-');
+html+=kv('{{tr "status.ideStatus"}}',data.ide_status.level||'-');
+html+=kv('{{tr "status.ideMessage"}}',data.ide_status.message||'-');
 html+='</div>';
 }
 if(data.model_statuses&&data.model_statuses.length){
-html+='<div class="sec-t" style="margin-top:14px">模型状态告警</div><div class="grid">';
+html+='<div class="sec-t" style="margin-top:14px">{{tr "status.modelStatusAlerts"}}</div><div class="grid">';
 data.model_statuses.forEach(s=>{html+=card(s.model||'-',s.status||'-')});
 html+='</div>';
 }
 if(!data.user && data.user_status_error){
-html+='<div class="err-line">账户用量拉取失败: '+esc(data.user_status_error)+'</div>';
+html+='<div class="err-line">{{tr "status.userStatusFetchFailed"}}'+esc(data.user_status_error)+'</div>';
 } else if(!data.user){
-html+='<div class="note" style="margin-top:10px">暂无账户用量数据。</div>';
+html+='<div class="note" style="margin-top:10px">{{tr "status.noUsageData"}}</div>';
 }
 if(data.capacity_error){html+='<div class="err-line">'+esc(data.capacity_error)+'</div>'}
 el.innerHTML=html;
@@ -484,7 +493,7 @@ return 1-(discountRate(m.promo&&m.promo.label)||0);
 // 无美元维度回退每请求倍率 xN；free 且 0 倍率显示"免费"。
 function finalPrice(m){
 if(/BYOK/.test(m.pricing_type||'')) return '<span class="price">BYOK</span>';
-if(m.cost_tier==='free'&&(!m.credit_multiplier||m.credit_multiplier===0)) return '<span class="price ok">免费</span>';
+if(m.cost_tier==='free'&&(!m.credit_multiplier||m.credit_multiplier===0)) return '<span class="price ok">{{tr "models.free"}}</span>';
 const s=discountFactor(m);
 const iv=dimVal(m,'input'),ov=dimVal(m,'output');
 if(iv!=null||ov!=null){
@@ -511,7 +520,7 @@ if(m.cost_tier==='free' && (!m.credit_multiplier || m.credit_multiplier===0)){
 return '<span class="badge badge-free">0 (FREE)</span>';
 }
 if(!m.multiplier_known || m.credit_multiplier===0){
-return '<span class="muted" title="上游未单独下发倍率，通常按基准 1.0">— / ≈1.0</span>';
+return '<span class="muted" title="{{tr "models.noMultiplierTooltip"}}">— / ≈1.0</span>';
 }
 const n=Number(m.credit_multiplier);
 return 'x'+(n%1?n.toFixed(1):String(n));
@@ -529,7 +538,7 @@ return String(v)
 function ctxCell(m){
 const w=fmtCtx(m.max_tokens),o=fmtCtx(m.max_output_tokens);
 if(!w&&!o) return '<span class="muted">—</span>';
-return '<span class="ctx-num">'+(w||'—')+'</span>'+(o?'<div class="muted" style="font-size:10px">输出 '+o+'</div>':'')
+return '<span class="ctx-num">'+(w||'—')+'</span>'+(o?'<div class="muted" style="font-size:10px">{{tr "panel.thOutput"}} '+o+'</div>':'')
 }
 function money(v){
 if(v==null||v===undefined||v==='') return '<span class="muted">—</span>';
@@ -541,12 +550,12 @@ return '<span class="price">$'+n.toFixed(n>=10?1:n>=1?2:3)+'</span>';
 // fmtRemain 毫秒差 → 中文剩余时长（最多两个单位：4天5小时 / 12小时30分 / 35分）
 function fmtRemain(ms){
 ms=Number(ms)||0;
-if(ms<=0) return '已结束';
+if(ms<=0) return '{{tr "time.ended"}}';
 const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);
-if(d>0) return d+'天'+(h?h+'小时':'');
-if(h>0) return h+'小时'+(m?m+'分':'');
-if(m>0) return m+'分';
-return '不足1分';
+if(d>0) return d+'{{tr "time.day"}}'+(h?h+'{{tr "time.hour"}}':'');
+if(h>0) return h+'{{tr "time.hour"}}'+(m?m+'{{tr "time.minute"}}':'');
+if(m>0) return m+'{{tr "time.minute"}}';
+return '{{tr "time.lessThanMinute"}}';
 }
 
 
@@ -569,22 +578,22 @@ const GIFT_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-wid
 function giftIcon(m){
 if(!(m.promo&&m.promo.active)) return '';
 const end=m.promo.end_date?new Date(m.promo.end_date):null;
-const title=m.promo.label||'限时优惠';
+const title=m.promo.label||'{{tr "promo.limitedTime"}}';
 const remain=end?fmtRemain(end.getTime()-Date.now()):'—';
-const rows=[['开始','—'],['到期',end?end.toLocaleString():'—'],['剩余',remain]];
+const rows=[['{{tr "promo.start"}}','—'],['{{tr "promo.end"}}',end?end.toLocaleString():'—'],['{{tr "promo.remain"}}',remain]];
 const disc=discountRate(m.promo.label||'');
 if(disc){
 const orig=pricePair(m,1)||(m.credit_multiplier>0?('x'+trimN(m.credit_multiplier)):null);
-if(orig) rows.push(['原价',orig,'strike']);
+if(orig) rows.push(['{{tr "promo.original"}}',orig,'strike']);
 }
 const cur=pricePair(m,discountFactor(m))||(m.credit_multiplier>0?('x'+trimN(m.credit_multiplier*discountFactor(m))):null);
-if(cur) rows.push(['现价',cur,'price-disc']);
-const copyTxt=title+'\n'+rows.map(r=>r[0]+'：'+r[1]).join('\n');
-let pop='<div class="pop" data-copy="'+esc(copyTxt)+'"><div class="pt">'+esc(title)+'<span class="pop-copy">复制</span></div>';
+if(cur) rows.push(['{{tr "promo.current"}}',cur,'price-disc']);
+const copyTxt=title+'\n'+rows.map(r=>r[0]+': '+r[1]).join('\n');
+let pop='<div class="pop" data-copy="'+esc(copyTxt)+'"><div class="pt">'+esc(title)+'<span class="pop-copy">{{tr "promo.copy"}}</span></div>';
 rows.forEach(r=>{pop+='<div><span class="pk">'+r[0]+'</span><span'+(r[2]?(' class="'+r[2]+'"'):'')+'>'+esc(r[1])+'</span></div>'});
-pop+='<div style="color:var(--faint);font-size:9px;margin-top:2px">点击图标钉住，可复制文字</div>';
+pop+='<div style="color:var(--faint);font-size:9px;margin-top:2px">{{tr "promo.pinHint"}}</div>';
 pop+='</div>';
-return '<span class="gift" title="促销详情">'+GIFT_SVG+pop+'</span>';
+return '<span class="gift" title="{{tr "promo.details"}}">'+GIFT_SVG+pop+'</span>';
 }
 
 function badges(m){
@@ -596,14 +605,14 @@ else if(m.cost_tier==='high') b+='<span class="badge badge-high">HIGH</span>';
 if(m.is_beta) b+='<span class="badge badge-beta">BETA</span>';
 if(m.is_new) b+='<span class="badge badge-new">NEW</span>';
 if(m.fast&&m.fast.active) b+='<span class="badge badge-fast" title="'+esc(m.fast.tooltip||'')+'">FAST</span>';
-if(m.supports_images) b+='<span class="badge badge-img" title="支持图片输入">图片</span>';
-if(m.supports_tools) b+='<span class="badge badge-tool" title="支持工具调用">工具</span>';
-if(m.supports_thinking) b+='<span class="badge badge-think" title="支持思考/推理">思考</span>';
+if(m.supports_images) b+='<span class="badge badge-img" title="{{tr "models.imagesTooltip"}}">{{tr "models.images"}}</span>';
+if(m.supports_tools) b+='<span class="badge badge-tool" title="{{tr "models.toolsTooltip"}}">{{tr "models.tools"}}</span>';
+if(m.supports_thinking) b+='<span class="badge badge-think" title="{{tr "models.thinkingTooltip"}}">{{tr "models.thinking"}}</span>';
 if(m.is_premium) b+='<span class="badge badge-premium">Premium</span>';
-if(m.is_recommended) b+='<span class="badge badge-rec">推荐</span>';
-if(m.is_capacity_limited) b+='<span class="badge badge-cap">限容</span>';
-if(m.is_command) b+='<span class="badge badge-cmd" title="命令目录模型（commit 信息等），不在 chat picker 但可调用">命令</span>';
-if(m.disabled) b+='<span class="badge badge-off">禁用</span>';
+if(m.is_recommended) b+='<span class="badge badge-rec">{{tr "models.recommended"}}</span>';
+if(m.is_capacity_limited) b+='<span class="badge badge-cap">{{tr "models.capacityLimited"}}</span>';
+if(m.is_command) b+='<span class="badge badge-cmd" title="{{tr "models.commandTooltip"}}">{{tr "models.command"}}</span>';
+if(m.disabled) b+='<span class="badge badge-off">{{tr "models.disabled"}}</span>';
 return b;
 }
 
@@ -689,9 +698,9 @@ renderModels(list,merge);
 function renderModels(models,merge){
 const tbody=document.querySelector('#modelTable tbody');
 const promoCount=allModels.filter(m=>m.promo&&m.promo.active).length;
-document.getElementById('stats').innerHTML='显示 <b>'+models.length+'</b> / 共 '+allModels.length+' 个模型'+(promoCount?(' · 促销中 <b>'+promoCount+'</b>'):'');
+document.getElementById('stats').innerHTML='{{tr "models.shown"}} <b>'+models.length+'</b> / {{tr "models.total"}} '+allModels.length+' {{tr "models.countSuffix"}}'+(promoCount?(' · {{tr "models.inPromo"}} <b>'+promoCount+'</b>'):'');
 if(!models.length){
-tbody.innerHTML='<tr><td colspan="13" class="loading">无匹配模型</td></tr>';
+tbody.innerHTML='<tr><td colspan="13" class="loading">{{tr "models.noMatching"}}</td></tr>';
 return;
 }
 if(merge){
@@ -700,8 +709,8 @@ return;
 }
 let html='';
 models.forEach((m,i)=>{
-const dimTip=(m.dimensions||[]).map(d=>d.label+': '+d.value+(d.min||d.max?('（最小 '+d.min+' ~ 最大 '+d.max+'）'):'')+' / '+(d.denominator||'')).join(' | ');
-const title=[m.description,m.family?('系列: '+m.family):'',m.max_tokens?('上下文上限: '+m.max_tokens+' tokens'):'',dimTip,m.beta_warning||''].filter(Boolean).join(' | ');
+const dimTip=(m.dimensions||[]).map(d=>d.label+': '+d.value+(d.min||d.max?(T('models.minMaxTip',{min:d.min,max:d.max})):'')+' / '+(d.denominator||'')).join(' | ');
+const title=[m.description,m.family?('{{tr "models.familyLabel"}}'+m.family):'',m.max_tokens?('{{tr "models.contextLimit"}}'+m.max_tokens+' tokens'):'',dimTip,m.beta_warning||''].filter(Boolean).join(' | ');
 html+='<tr title="'+esc(title)+'">';
 html+='<td class="muted">'+(i+1)+'</td>';
 html+='<td><div><strong>'+esc(m.label||'-')+'</strong>'+giftIcon(m)+'</div><div class="mono muted">'+esc(m.uid)+'</div></td>';
@@ -755,7 +764,7 @@ const def=mem.find(x=>x.is_default_in_family);
 html+='<tr'+(one?'':' class="fam"')+' title="'+esc(dimTip)+'">';
 html+='<td class="muted">'+(i+1)+'</td>';
 const promoMem=mem.find(x=>x.promo&&x.promo.active);
-html+='<td><div><strong>'+esc(m.family||m.label||'-')+'</strong>'+(promoMem?giftIcon(promoMem):'')+(one?'':' <span class="badge badge-rec">'+mem.length+' 个模型</span>')+'</div><div class="mono muted">'+esc(one?m.uid:(def?def.uid+' (默认)':''))+'</div></td>';
+html+='<td><div><strong>'+esc(m.family||m.label||'-')+'</strong>'+(promoMem?giftIcon(promoMem):'')+(one?'':' <span class="badge badge-rec">'+mem.length+' {{tr "models.countSuffix"}}</span>')+'</div><div class="mono muted">'+esc(one?m.uid:(def?def.uid+' ({{tr "models.default"}})':''))+'</div></td>';
 html+='<td>'+catChips(fam)+'</td>';
 html+='<td>'+esc(providers.join(' / ')||'-');
 if(apis.length&&(apis.join('/')!==providers.join('/'))){
@@ -842,14 +851,14 @@ return String(n);
 function fmtDur(sec){
 sec=Number(sec)||0;
 const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=Math.floor(sec%60);
-if(d>0) return d+'天'+(h?h+'小时':'');
-if(h>0) return h+'小时'+(m?m+'分':'');
-if(m>0) return m+'分'+(s?s+'秒':'');
-return s+'秒';
+if(d>0) return d+'{{tr "time.day"}}'+(h?h+'{{tr "time.hour"}}':'');
+if(h>0) return h+'{{tr "time.hour"}}'+(m?m+'{{tr "time.minute"}}':'');
+if(m>0) return m+'{{tr "time.minute"}}'+(s?s+'{{tr "time.second"}}':'');
+return s+'{{tr "time.second"}}';
 }
 function fmtMS(ms){
 ms=Number(ms)||0;
-return ms>=1000?((ms/1000).toFixed(1)+'秒'):(Math.round(ms)+'毫秒');
+return ms>=1000?((ms/1000).toFixed(1)+'{{tr "time.second"}}'):(Math.round(ms)+'{{tr "time.ms"}}');
 }
 
 async function loadStats(){
@@ -858,30 +867,30 @@ try{data=await(await fetch('/panel/api/stats')).json()}catch(e){return}
 const t=data.totals||{};
 const cards=document.getElementById('statCards');
 let html='';
-html+=card('总请求',fmtTok(t.requests||0));
-html+=card('成功率',(data.success_rate!=null?(data.success_rate*100).toFixed(1):'0')+'%');
-html+=card('总 Token',fmtTok(t.total_tokens||0));
-html+=card('输入',fmtTok(t.input||0));
-html+=card('输出',fmtTok(t.output||0));
-html+=card('缓存 读/写',fmtTok(t.cache_read||0)+' / '+fmtTok(t.cache_write||0));
-html+=card('平均耗时',fmtMS(data.avg_ms||0));
-html+=card('在线时长',fmtDur(data.uptime_sec||0));
+html+=card('{{tr "stats.totalRequests"}}',fmtTok(t.requests||0));
+html+=card('{{tr "stats.successRate"}}',(data.success_rate!=null?(data.success_rate*100).toFixed(1):'0')+'%');
+html+=card('{{tr "stats.totalTokens"}}',fmtTok(t.total_tokens||0));
+html+=card('{{tr "stats.input"}}',fmtTok(t.input||0));
+html+=card('{{tr "stats.output"}}',fmtTok(t.output||0));
+html+=card('{{tr "stats.cacheRW"}}',fmtTok(t.cache_read||0)+' / '+fmtTok(t.cache_write||0));
+html+=card('{{tr "stats.avgDuration"}}',fmtMS(data.avg_ms||0));
+html+=card('{{tr "stats.uptime"}}',fmtDur(data.uptime_sec||0));
 // 模型请求 TOP
 const models=data.models||{};
 const top=Object.entries(models).sort((a,b)=>b[1].requests-a[1].requests).slice(0,6);
 if(top.length){
-html+=top.map(([m,s])=>'<div class="card"><div class="label" title="'+esc(m)+'">'+esc(m)+'</div><div class="value">'+s.requests+' 次</div><div class="sub">'+fmtTok(s.total)+' tok</div></div>').join('');
+html+=top.map(([m,s])=>'<div class="card"><div class="label" title="'+esc(m)+'">'+esc(m)+'</div><div class="value">'+s.requests+' {{tr "time.times"}}</div><div class="sub">'+fmtTok(s.total)+' tok</div></div>').join('');
 }
 cards.innerHTML=html;
 drawChart(data.buckets||[]);
 // 最近 20 条
 const tbody=document.querySelector('#recentTable tbody');
 const rec=data.recent||[];
-if(!rec.length){tbody.innerHTML='<tr><td colspan="10" class="loading">暂无数据</td></tr>';return}
+if(!rec.length){tbody.innerHTML='<tr><td colspan="10" class="loading">{{tr "panel.noData"}}</td></tr>';return}
 tbody.innerHTML=rec.map((e,i)=>{
 const cls=e.result==='completed'?'result-ok':e.result==='disconnected'?'result-warn':'result-bad';
 const row='<tr class="rec-row" onclick="toggleDetail('+i+')"><td class="mono muted">'+new Date(e.time).toLocaleTimeString()+'</td><td class="mono muted">'+esc(e.ip||'-')+'</td><td class="mono muted">'+esc(e.path||'-')+'</td><td class="mono">'+esc(e.model||'-')+'</td><td class="'+cls+'">'+esc(e.result||'-')+(e.status?(' <span class="muted">'+e.status+'</span>'):'')+'</td><td>'+fmtMS(e.duration_ms)+'</td><td>'+fmtTok(e.input)+'</td><td>'+fmtTok(e.output)+'</td><td>'+fmtTok(e.cache_read)+'/'+fmtTok(e.cache_write)+'</td><td>'+fmtTok(e.total)+'</td></tr>';
-return row+'<tr class="detail" id="recDetail'+i+'" style="display:none"><td colspan="10"><div class="detail-grid"><div><div class="detail-h">请求头</div><pre>'+esc(headerText(e.req_headers))+'</pre></div><div><div class="detail-h">请求体</div><pre>'+esc(pretty(e.req_body))+'</pre></div><div><div class="detail-h">响应</div><pre>'+esc(pretty(e.resp_body))+'</pre></div></div></td></tr>';
+return row+'<tr class="detail" id="recDetail'+i+'" style="display:none"><td colspan="10"><div class="detail-grid"><div><div class="detail-h">{{tr "stats.requestHeaders"}}</div><pre>'+esc(headerText(e.req_headers))+'</pre></div><div><div class="detail-h">{{tr "stats.requestBody"}}</div><pre>'+esc(pretty(e.req_body))+'</pre></div><div><div class="detail-h">{{tr "stats.response"}}</div><pre>'+esc(pretty(e.resp_body))+'</pre></div></div></td></tr>';
 }).join('');
 }
 
@@ -996,7 +1005,7 @@ ctx.beginPath();ctx.moveTo(cx,g.padT);ctx.lineTo(cx,g.padT+g.chartH);ctx.stroke(
 // tooltip
 const d=new Date(b.k*3600000);
 const lines=[(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':00',
-'输入 '+fmtTok(b.i),'输出 '+fmtTok(b.o),'缓存 '+fmtTok(b.c),'请求 '+b.r];
+'{{tr "panel.thInput"}} '+fmtTok(b.i),'{{tr "panel.thOutput"}} '+fmtTok(b.o),'{{tr "stats.cacheShort"}} '+fmtTok(b.c),'{{tr "stats.reqShort"}} '+b.r];
 ctx.font='10px sans-serif';
 const tw=Math.max(...lines.map(l=>ctx.measureText(l).width))+18;
 const th=lines.length*15+10;
@@ -1052,7 +1061,7 @@ const copy=t.closest?t.closest('.pop-copy'):null;
 if(copy){
 const txt=copy.closest('.pop').getAttribute('data-copy')||'';
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt)}else{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
-copy.textContent='已复制';setTimeout(()=>{copy.textContent='复制'},1200);
+copy.textContent='{{tr "promo.copied"}}';setTimeout(()=>{copy.textContent='{{tr "promo.copy"}}'},1200);
 return;
 }
 if(t.closest&&t.closest('.pop')) return;
